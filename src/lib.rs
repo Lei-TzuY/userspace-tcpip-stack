@@ -356,6 +356,7 @@ pub mod nr_sidelink_pc5s;
 pub mod nr_sidelink_positioning;
 pub mod nr_sidelink_ranging_pbdm;
 pub mod nr_sidelink_relay_discovery;
+pub mod nr_sidelink_sync_sssb;
 pub mod nr_sidelink_v2x;
 pub mod nr_slicing_rrm;
 pub mod nr_son_anr_mdt;
