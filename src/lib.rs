@@ -350,6 +350,7 @@ pub mod nr_sidelink_harq;
 pub mod nr_sidelink_iuc;
 pub mod nr_sidelink_mbs;
 pub mod nr_sidelink_mode1_allocator;
+pub mod nr_sidelink_mode2_sensing;
 pub mod nr_sidelink_pc5_rrc;
 pub mod nr_sidelink_pc5s;
 pub mod nr_sidelink_positioning;
