@@ -101,6 +101,19 @@ fn netstack_replacement_stops_forwarding_through_stale_ecmp_next_hops() {
             RouteSource::Bgp,
         );
     }
+    let mut seen = [false; 2];
+    for host in 1..=16 {
+        let destination = ip(&format!("2001:db8:42::{host:x}"));
+        let packet = Ipv6Packet::serialize(local, destination, NEXT_HEADER_UDP, 64, b"replacement");
+        let frame = stack.send_ip6_packet(destination, packet).unwrap();
+        assert_eq!(&frame[..5], &[0x02, 0, 0, 0, 0]);
+        match frame[5] {
+            1 => seen[0] = true,
+            2 => seen[1] = true,
+            other => panic!("unexpected pre-replacement next hop: {other}"),
+        }
+    }
+    assert_eq!(seen, [true, true], "both old ECMP next hops must be exercised");
     stack.ipv6_routing_table.add_route_from(
         prefix,
         64,
