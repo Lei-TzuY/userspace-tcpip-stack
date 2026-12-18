@@ -113,7 +113,11 @@ fn netstack_replacement_stops_forwarding_through_stale_ecmp_next_hops() {
             other => panic!("unexpected pre-replacement next hop: {other}"),
         }
     }
-    assert_eq!(seen, [true, true], "both old ECMP next hops must be exercised");
+    assert_eq!(
+        seen,
+        [true, true],
+        "both old ECMP next hops must be exercised"
+    );
     stack.ipv6_routing_table.add_route_from(
         prefix,
         64,
