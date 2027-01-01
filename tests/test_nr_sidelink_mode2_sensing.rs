@@ -46,7 +46,10 @@ fn test_invalid_configurations() {
     let mut cfg = SidelinkPoolConfig::default();
     cfg.num_subchannels = 0;
     // Zero subchannels error
-    assert!(NrSidelinkMode2Engine::new(cfg.clone(), 0, SensingMode::Full { window_slots: 100 }).is_err());
+    assert!(
+        NrSidelinkMode2Engine::new(cfg.clone(), 0, SensingMode::Full { window_slots: 100 })
+            .is_err()
+    );
 
     // > MAX_SL_SUBCHANNELS (27)
     let mut cfg = SidelinkPoolConfig::default();
@@ -56,7 +59,10 @@ fn test_invalid_configurations() {
     // Invalid min_candidate_ratio
     let mut cfg = SidelinkPoolConfig::default();
     cfg.min_candidate_ratio = 0.0;
-    assert!(NrSidelinkMode2Engine::new(cfg.clone(), 0, SensingMode::Full { window_slots: 100 }).is_err());
+    assert!(
+        NrSidelinkMode2Engine::new(cfg.clone(), 0, SensingMode::Full { window_slots: 100 })
+            .is_err()
+    );
     cfg.min_candidate_ratio = 1.5;
     assert!(NrSidelinkMode2Engine::new(cfg, 0, SensingMode::Full { window_slots: 100 }).is_err());
 }
@@ -76,7 +82,10 @@ fn test_slot_advancement_and_time_reversal_rejection() {
     // Backward time jump rejected
     let err = engine.advance_slot(119).unwrap_err();
     match err {
-        SlMode2Error::TransmissionSlotInPast { requested_slot, current_slot } => {
+        SlMode2Error::TransmissionSlotInPast {
+            requested_slot,
+            current_slot,
+        } => {
             assert_eq!(requested_slot, 119);
             assert_eq!(current_slot, 120);
         }
@@ -101,7 +110,9 @@ fn test_basic_candidate_selection_single_transmission() {
         reservation_period_slots: 0, // aperiodic
     };
 
-    let grant = engine.select_resources(req.clone()).expect("Selection should succeed");
+    let grant = engine
+        .select_resources(req.clone())
+        .expect("Selection should succeed");
 
     // Window is [n + t_proc_1, n + pdb] = [1000 + 2, 1000 + 20] = [1002, 1020]
     assert!(grant.initial.slot >= 1002 && grant.initial.slot <= 1020);
@@ -129,11 +140,13 @@ fn test_retransmissions_selection() {
         priority: 1,
         pdb_slots: 30,
         required_subchannels: 3,
-        num_transmissions: 3, // 1 initial + 2 retransmissions
+        num_transmissions: 3,          // 1 initial + 2 retransmissions
         reservation_period_slots: 100, // periodic
     };
 
-    let grant = engine.select_resources(req).expect("Selection should succeed");
+    let grant = engine
+        .select_resources(req)
+        .expect("Selection should succeed");
 
     assert_eq!(grant.initial.num_subchannels, 3);
     assert_eq!(grant.retransmissions.len(), 2);
@@ -237,26 +250,24 @@ fn test_rsrp_boost_under_heavy_reservation_starvation() {
     config.num_subchannels = 3; // Small pool: 3 subchannels
     config.min_candidate_ratio = 0.50; // Require 50% candidates
 
-    let mut engine = NrSidelinkMode2Engine::new(
-        config,
-        100,
-        SensingMode::Full { window_slots: 500 },
-    )
-    .unwrap();
+    let mut engine =
+        NrSidelinkMode2Engine::new(config, 100, SensingMode::Full { window_slots: 500 }).unwrap();
 
     // Ingest heavy reservations on all slots in selection window [102 .. 106]
     for slot in 102..=106 {
-        engine.ingest_sci_1a(Sci1AReservation {
-            sender_id: 100 + slot as u32,
-            priority: 0,
-            rx_slot: slot,
-            start_subchannel: 0,
-            num_subchannels: 3,
-            res_reservation_period_slots: 0,
-            time_gap_retrans_1: 0,
-            time_gap_retrans_2: 0,
-            sl_rsrp_dbm: -95, // Above base threshold ~ -112 dBm
-        }).unwrap();
+        engine
+            .ingest_sci_1a(Sci1AReservation {
+                sender_id: 100 + slot as u32,
+                priority: 0,
+                rx_slot: slot,
+                start_subchannel: 0,
+                num_subchannels: 3,
+                res_reservation_period_slots: 0,
+                time_gap_retrans_1: 0,
+                time_gap_retrans_2: 0,
+                sl_rsrp_dbm: -95, // Above base threshold ~ -112 dBm
+            })
+            .unwrap();
     }
 
     let req = SelectionRequest {
@@ -268,7 +279,9 @@ fn test_rsrp_boost_under_heavy_reservation_starvation() {
     };
 
     // With boosting, threshold is increased by 3 dB steps until enough candidates pass
-    let grant = engine.select_resources(req).expect("Selection should succeed via threshold boost");
+    let grant = engine
+        .select_resources(req)
+        .expect("Selection should succeed via threshold boost");
     assert_eq!(grant.initial.num_subchannels, 2);
     assert!(engine.stats().threshold_boost_events > 0);
 }
@@ -277,7 +290,7 @@ fn test_rsrp_boost_under_heavy_reservation_starvation() {
 fn test_rel17_18_partial_sensing_filtering() {
     let partial_cfg = PartialSensingConfig {
         periodic_step_slots: 100,
-        periodic_sensing_slots: 5,   // Only slots with slot % 100 < 5 are sensed
+        periodic_sensing_slots: 5, // Only slots with slot % 100 < 5 are sensed
         contiguous_window_slots: 10, // Senses [current_slot - 10, current_slot]
     };
 
@@ -338,7 +351,9 @@ fn test_rel17_18_partial_sensing_filtering() {
         reservation_period_slots: 0,
     };
 
-    let grant = engine.select_resources(req).expect("Partial sensing selection should succeed");
+    let grant = engine
+        .select_resources(req)
+        .expect("Partial sensing selection should succeed");
     assert!(grant.initial.slot >= 302);
 }
 
@@ -374,7 +389,7 @@ fn test_preemption_and_reevaluation() {
         // Ingest higher-priority reservation overlapping the grant
         let sci_preempt = Sci1AReservation {
             sender_id: 999,
-            priority: 1, // Higher priority than grant.priority (5)
+            priority: 1,  // Higher priority than grant.priority (5)
             rx_slot: 104, // Received after grant selection slot 100
             start_subchannel: tx_subch,
             num_subchannels: 2,
@@ -451,7 +466,10 @@ fn test_reevaluation_invalidation_by_same_or_lower_priority() {
 
     let check_res = engine.check_preemption_and_reevaluation(&grant);
     match check_res {
-        PreemptionResult::InvalidatedByReevaluation { conflict_slot, conflict_subchannel } => {
+        PreemptionResult::InvalidatedByReevaluation {
+            conflict_slot,
+            conflict_subchannel,
+        } => {
             assert_eq!(conflict_slot, 110);
             assert_eq!(conflict_subchannel, 2);
         }
@@ -465,7 +483,8 @@ fn test_reselection_counter_and_probabilistic_keep() {
     let mut config = SidelinkPoolConfig::default();
     config.prob_resource_keep = 1.0; // Force keep
 
-    let mut engine = NrSidelinkMode2Engine::new(config, 100, SensingMode::Full { window_slots: 1000 }).unwrap();
+    let mut engine =
+        NrSidelinkMode2Engine::new(config, 100, SensingMode::Full { window_slots: 1000 }).unwrap();
 
     let mut grant = SelectedGrant {
         initial: SingleGrant {
@@ -492,7 +511,12 @@ fn test_reselection_counter_and_probabilistic_keep() {
     // Now test force reselect with prob_resource_keep = 0.0
     let mut config_no_keep = SidelinkPoolConfig::default();
     config_no_keep.prob_resource_keep = 0.0;
-    let mut engine_no_keep = NrSidelinkMode2Engine::new(config_no_keep, 100, SensingMode::Full { window_slots: 1000 }).unwrap();
+    let mut engine_no_keep = NrSidelinkMode2Engine::new(
+        config_no_keep,
+        100,
+        SensingMode::Full { window_slots: 1000 },
+    )
+    .unwrap();
 
     grant.resel_counter = 1;
     let trigger = engine_no_keep.handle_reselection_counter(&mut grant);
@@ -506,7 +530,8 @@ fn test_cbr_sliding_window_calculation() {
     let mut config = SidelinkPoolConfig::default();
     config.cbr_rssi_threshold_dbm = -80;
 
-    let mut engine = NrSidelinkMode2Engine::new(config, 0, SensingMode::Full { window_slots: 500 }).unwrap();
+    let mut engine =
+        NrSidelinkMode2Engine::new(config, 0, SensingMode::Full { window_slots: 500 }).unwrap();
 
     // Initial CBR with no measurements is 0.0
     assert_eq!(engine.calculate_cbr(), 0.0);
@@ -589,12 +614,19 @@ fn test_error_display_and_coverage() {
     let err1 = SlMode2Error::InvalidPriority(9);
     assert!(format!("{err1}").contains("Invalid priority 9"));
 
-    let err2 = SlMode2Error::InvalidSubchannelRange { start: 5, count: 8, pool_size: 10 };
+    let err2 = SlMode2Error::InvalidSubchannelRange {
+        start: 5,
+        count: 8,
+        pool_size: 10,
+    };
     assert!(format!("{err2}").contains("Invalid subchannel range [5..13)"));
 
     let err3 = SlMode2Error::InvalidPdb(0);
     assert!(format!("{err3}").contains("Invalid Packet Delay Budget 0"));
 
-    let err4 = SlMode2Error::NoCandidateResourcesAvailable { requested: 3, remaining: 0 };
+    let err4 = SlMode2Error::NoCandidateResourcesAvailable {
+        requested: 3,
+        remaining: 0,
+    };
     assert!(format!("{err4}").contains("Insufficient candidate resources"));
 }

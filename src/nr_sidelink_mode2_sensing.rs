@@ -78,13 +78,32 @@ pub const SL_MODE2_WIRE_PDU_SIZE: usize = 32;
 pub enum SlMode2Error {
     InvalidConfiguration(String),
     InvalidPriority(u8),
-    InvalidSubchannelRange { start: u8, count: u8, pool_size: u8 },
+    InvalidSubchannelRange {
+        start: u8,
+        count: u8,
+        pool_size: u8,
+    },
     InvalidPdb(u16),
-    NoCandidateResourcesAvailable { requested: usize, remaining: usize },
-    TransmissionSlotInPast { requested_slot: u64, current_slot: u64 },
-    BufferTooSmall { expected: usize, actual: usize },
-    WireMagicMismatch { expected: [u8; 4], actual: [u8; 4] },
-    WireCrcMismatch { expected: u16, actual: u16 },
+    NoCandidateResourcesAvailable {
+        requested: usize,
+        remaining: usize,
+    },
+    TransmissionSlotInPast {
+        requested_slot: u64,
+        current_slot: u64,
+    },
+    BufferTooSmall {
+        expected: usize,
+        actual: usize,
+    },
+    WireMagicMismatch {
+        expected: [u8; 4],
+        actual: [u8; 4],
+    },
+    WireCrcMismatch {
+        expected: u16,
+        actual: u16,
+    },
 }
 
 impl fmt::Display for SlMode2Error {
@@ -92,24 +111,53 @@ impl fmt::Display for SlMode2Error {
         match self {
             Self::InvalidConfiguration(msg) => write!(f, "Invalid Mode 2 configuration: {msg}"),
             Self::InvalidPriority(p) => write!(f, "Invalid priority {p}; must be 0..7"),
-            Self::InvalidSubchannelRange { start, count, pool_size } => {
-                write!(f, "Invalid subchannel range [{start}..{}) in pool size {pool_size}", start + count)
+            Self::InvalidSubchannelRange {
+                start,
+                count,
+                pool_size,
+            } => {
+                write!(
+                    f,
+                    "Invalid subchannel range [{start}..{}) in pool size {pool_size}",
+                    start + count
+                )
             }
             Self::InvalidPdb(pdb) => write!(f, "Invalid Packet Delay Budget {pdb}; must be > 0"),
-            Self::NoCandidateResourcesAvailable { requested, remaining } => {
-                write!(f, "Insufficient candidate resources: requested {requested}, remaining {remaining}")
+            Self::NoCandidateResourcesAvailable {
+                requested,
+                remaining,
+            } => {
+                write!(
+                    f,
+                    "Insufficient candidate resources: requested {requested}, remaining {remaining}"
+                )
             }
-            Self::TransmissionSlotInPast { requested_slot, current_slot } => {
-                write!(f, "Transmission slot {requested_slot} is in the past (current: {current_slot})")
+            Self::TransmissionSlotInPast {
+                requested_slot,
+                current_slot,
+            } => {
+                write!(
+                    f,
+                    "Transmission slot {requested_slot} is in the past (current: {current_slot})"
+                )
             }
             Self::BufferTooSmall { expected, actual } => {
-                write!(f, "Wire buffer too small: expected {expected} bytes, got {actual}")
+                write!(
+                    f,
+                    "Wire buffer too small: expected {expected} bytes, got {actual}"
+                )
             }
             Self::WireMagicMismatch { expected, actual } => {
-                write!(f, "Wire magic mismatch: expected {expected:02X?}, got {actual:02X?}")
+                write!(
+                    f,
+                    "Wire magic mismatch: expected {expected:02X?}, got {actual:02X?}"
+                )
             }
             Self::WireCrcMismatch { expected, actual } => {
-                write!(f, "Wire CRC mismatch: expected 0x{expected:04X}, got 0x{actual:04X}")
+                write!(
+                    f,
+                    "Wire CRC mismatch: expected 0x{expected:04X}, got 0x{actual:04X}"
+                )
             }
         }
     }
@@ -315,7 +363,11 @@ pub struct NrSidelinkMode2Engine {
 
 impl NrSidelinkMode2Engine {
     /// Creates a new Mode 2 engine with given pool configuration, initial slot, and sensing mode.
-    pub fn new(config: SidelinkPoolConfig, initial_slot: u64, sensing_mode: SensingMode) -> Result<Self, SlMode2Error> {
+    pub fn new(
+        config: SidelinkPoolConfig,
+        initial_slot: u64,
+        sensing_mode: SensingMode,
+    ) -> Result<Self, SlMode2Error> {
         if config.num_subchannels == 0 || config.num_subchannels > MAX_SL_SUBCHANNELS {
             return Err(SlMode2Error::InvalidConfiguration(format!(
                 "num_subchannels must be between 1 and {MAX_SL_SUBCHANNELS}, got {}",
@@ -438,7 +490,10 @@ impl NrSidelinkMode2Engine {
     }
 
     /// Performs TS 38.214 §8.1.4 candidate resource selection procedure.
-    pub fn select_resources(&mut self, req: SelectionRequest) -> Result<SelectedGrant, SlMode2Error> {
+    pub fn select_resources(
+        &mut self,
+        req: SelectionRequest,
+    ) -> Result<SelectedGrant, SlMode2Error> {
         self.stats.total_selection_requests += 1;
 
         if req.priority >= NUM_PRIORITY_LEVELS as u8 {
@@ -489,7 +544,10 @@ impl NrSidelinkMode2Engine {
 
         let num_total = total_candidates.len();
         if num_total == 0 {
-            return Err(SlMode2Error::NoCandidateResourcesAvailable { requested: 1, remaining: 0 });
+            return Err(SlMode2Error::NoCandidateResourcesAvailable {
+                requested: 1,
+                remaining: 0,
+            });
         }
 
         // Step 1: Half-Duplex Blindness Exclusion
@@ -584,7 +642,12 @@ impl NrSidelinkMode2Engine {
                 }
 
                 // Check reservation extrapolation
-                let overlaps = self.check_reservation_overlap(sci, tx.slot, tx.start_subchannel, tx.num_subchannels);
+                let overlaps = self.check_reservation_overlap(
+                    sci,
+                    tx.slot,
+                    tx.start_subchannel,
+                    tx.num_subchannels,
+                );
                 if !overlaps {
                     continue;
                 }
@@ -601,7 +664,8 @@ impl NrSidelinkMode2Engine {
                 }
 
                 // Check Re-evaluation: RSRP exceeds threshold
-                let threshold = self.config.rsrp_threshold_matrix[grant.priority as usize][sci.priority as usize];
+                let threshold = self.config.rsrp_threshold_matrix[grant.priority as usize]
+                    [sci.priority as usize];
                 if sci.sl_rsrp_dbm > threshold {
                     self.stats.reevaluation_invalidations += 1;
                     return PreemptionResult::InvalidatedByReevaluation {
@@ -689,7 +753,8 @@ impl NrSidelinkMode2Engine {
                     }
 
                     // Look up threshold and apply current boost
-                    let base_thresh = self.config.rsrp_threshold_matrix[tx_prio as usize][sci.priority as usize];
+                    let base_thresh =
+                        self.config.rsrp_threshold_matrix[tx_prio as usize][sci.priority as usize];
                     let effective_thresh = base_thresh.saturating_add(current_boost_db);
 
                     if sci.sl_rsrp_dbm > effective_thresh {
@@ -717,7 +782,13 @@ impl NrSidelinkMode2Engine {
     }
 
     /// Checks if an SCI's periodic reservations or time gaps overlap with a candidate resource.
-    fn check_reservation_overlap(&self, sci: &Sci1AReservation, slot: u64, start_subch: u8, num_subch: u8) -> bool {
+    fn check_reservation_overlap(
+        &self,
+        sci: &Sci1AReservation,
+        slot: u64,
+        start_subch: u8,
+        num_subch: u8,
+    ) -> bool {
         // Frequency overlap check: [start_subch .. start_subch + num_subch) overlaps with [sci.start .. sci.start + sci.num)
         let f_end = start_subch + num_subch;
         let sci_f_end = sci.start_subchannel + sci.num_subchannels;

@@ -118,46 +118,90 @@ pub enum SlSssbError {
     InvalidNumerology(u8),
     InvalidTddConfig(u16),
     InvalidCorrelationThreshold(String),
-    Crc24cMismatch { expected: u32, actual: u32 },
-    BufferTooSmall { expected: usize, actual: usize },
-    WireMagicMismatch { expected: [u8; 4], actual: [u8; 4] },
-    WireCrcMismatch { expected: u16, actual: u16 },
+    Crc24cMismatch {
+        expected: u32,
+        actual: u32,
+    },
+    BufferTooSmall {
+        expected: usize,
+        actual: usize,
+    },
+    WireMagicMismatch {
+        expected: [u8; 4],
+        actual: [u8; 4],
+    },
+    WireCrcMismatch {
+        expected: u16,
+        actual: u16,
+    },
     NoActiveSyncSource,
     CandidateNotFound(String),
-    SyncSourceExpired { source_desc: String, elapsed_ms: u64 },
-    ClockDriftOutOfRange { drift_ppm: f64 },
+    SyncSourceExpired {
+        source_desc: String,
+        elapsed_ms: u64,
+    },
+    ClockDriftOutOfRange {
+        drift_ppm: f64,
+    },
     InvalidConfiguration(String),
 }
 
 impl fmt::Display for SlSssbError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::InvalidSidelinkId(id) => write!(f, "Invalid Sidelink ID {id}; must be 0..{MAX_SL_ID}"),
+            Self::InvalidSidelinkId(id) => {
+                write!(f, "Invalid Sidelink ID {id}; must be 0..{MAX_SL_ID}")
+            }
             Self::InvalidDfn(dfn) => write!(f, "Invalid DFN {dfn}; must be 0..{}", MAX_DFN - 1),
             Self::InvalidSubframe(sf) => write!(f, "Invalid Subframe {sf}; must be 0..9"),
             Self::InvalidPriority(p) => write!(f, "Invalid Priority {p}; must be 0..7"),
             Self::InvalidNumerology(mu) => write!(f, "Invalid Numerology mu={mu}; must be 0..3"),
-            Self::InvalidTddConfig(cfg) => write!(f, "Invalid TDD Config {cfg}; must be 12-bit (0..4095)"),
-            Self::InvalidCorrelationThreshold(msg) => write!(f, "Invalid correlation threshold: {msg}"),
+            Self::InvalidTddConfig(cfg) => {
+                write!(f, "Invalid TDD Config {cfg}; must be 12-bit (0..4095)")
+            }
+            Self::InvalidCorrelationThreshold(msg) => {
+                write!(f, "Invalid correlation threshold: {msg}")
+            }
             Self::Crc24cMismatch { expected, actual } => {
-                write!(f, "PSBCH CRC-24C mismatch: expected {expected:#08X}, calculated {actual:#08X}")
+                write!(
+                    f,
+                    "PSBCH CRC-24C mismatch: expected {expected:#08X}, calculated {actual:#08X}"
+                )
             }
             Self::BufferTooSmall { expected, actual } => {
-                write!(f, "Buffer too small: expected {expected} bytes, got {actual}")
+                write!(
+                    f,
+                    "Buffer too small: expected {expected} bytes, got {actual}"
+                )
             }
             Self::WireMagicMismatch { expected, actual } => {
-                write!(f, "Wire PDU magic mismatch: expected {expected:?}, got {actual:?}")
+                write!(
+                    f,
+                    "Wire PDU magic mismatch: expected {expected:?}, got {actual:?}"
+                )
             }
             Self::WireCrcMismatch { expected, actual } => {
-                write!(f, "Wire PDU CRC-16 mismatch: expected {expected:#06X}, got {actual:#06X}")
+                write!(
+                    f,
+                    "Wire PDU CRC-16 mismatch: expected {expected:#06X}, got {actual:#06X}"
+                )
             }
             Self::NoActiveSyncSource => write!(f, "No active synchronization source selected"),
             Self::CandidateNotFound(id) => write!(f, "Candidate sync source '{id}' not found"),
-            Self::SyncSourceExpired { source_desc, elapsed_ms } => {
-                write!(f, "Sync source '{source_desc}' timed out after {elapsed_ms} ms without S-SSB")
+            Self::SyncSourceExpired {
+                source_desc,
+                elapsed_ms,
+            } => {
+                write!(
+                    f,
+                    "Sync source '{source_desc}' timed out after {elapsed_ms} ms without S-SSB"
+                )
             }
             Self::ClockDriftOutOfRange { drift_ppm } => {
-                write!(f, "Clock drift {drift_ppm:.2} ppm exceeds maximum tracking threshold")
+                write!(
+                    f,
+                    "Clock drift {drift_ppm:.2} ppm exceeds maximum tracking threshold"
+                )
             }
             Self::InvalidConfiguration(msg) => write!(f, "Invalid S-SSB configuration: {msg}"),
         }
@@ -335,10 +379,12 @@ impl MasterInformationBlockSidelink {
         raw[0] = ((self.sl_tdd_config >> 4) & 0xFF) as u8;
 
         // Byte 1: sl_tdd_config[3..0] | DFN[9..6]
-        raw[1] = (((self.sl_tdd_config & 0x0F) as u8) << 4) | (((self.direct_frame_number >> 6) & 0x0F) as u8);
+        raw[1] = (((self.sl_tdd_config & 0x0F) as u8) << 4)
+            | (((self.direct_frame_number >> 6) & 0x0F) as u8);
 
         // Byte 2: DFN[5..0] | subframe[3..2]
-        raw[2] = (((self.direct_frame_number & 0x3F) as u8) << 2) | ((self.direct_subframe_number >> 2) & 0x03);
+        raw[2] = (((self.direct_frame_number & 0x3F) as u8) << 2)
+            | ((self.direct_subframe_number >> 2) & 0x03);
 
         // Byte 3: subframe[1..0] | in_coverage (1 bit) | sl_ssb_priority[2..0] | reserved[6..5]
         let cov_bit = if self.in_coverage { 1u8 } else { 0u8 };
@@ -366,7 +412,8 @@ impl MasterInformationBlockSidelink {
         }
 
         let sl_tdd_config = (((bytes[0] as u16) << 4) | ((bytes[1] as u16) >> 4)) & 0x0FFF;
-        let direct_frame_number = ((((bytes[1] & 0x0F) as u16) << 6) | ((bytes[2] as u16) >> 2)) & 0x03FF;
+        let direct_frame_number =
+            ((((bytes[1] & 0x0F) as u16) << 6) | ((bytes[2] as u16) >> 2)) & 0x03FF;
         let direct_subframe_number = (((bytes[2] & 0x03) << 2) | ((bytes[3] >> 6) & 0x03)) & 0x0F;
         let in_coverage = (bytes[3] & 0x20) != 0;
         let sl_ssb_priority = (bytes[3] >> 2) & 0x07;
@@ -471,10 +518,14 @@ pub fn decompose_sl_id(sl_id: u16) -> Result<(u16, u8), SlSssbError> {
 /// Reconstructs Sidelink Identity $N_{\text{ID}}^{\text{SL}} = 2 N_{\text{ID}, 1}^{\text{SL}} + N_{\text{ID}, 2}^{\text{SL}}$.
 pub fn compose_sl_id(n_id_1: u16, n_id_2: u8) -> Result<u16, SlSssbError> {
     if n_id_1 > 335 {
-        return Err(SlSssbError::InvalidConfiguration(format!("n_id_1 {n_id_1} > 335")));
+        return Err(SlSssbError::InvalidConfiguration(format!(
+            "n_id_1 {n_id_1} > 335"
+        )));
     }
     if n_id_2 > 1 {
-        return Err(SlSssbError::InvalidConfiguration(format!("n_id_2 {n_id_2} > 1")));
+        return Err(SlSssbError::InvalidConfiguration(format!(
+            "n_id_2 {n_id_2} > 1"
+        )));
     }
     let sl_id = 2 * n_id_1 + (n_id_2 as u16);
     if sl_id > MAX_SL_ID {
@@ -1194,10 +1245,15 @@ impl NrSidelinkSyncEngine {
                         None => true,
                         Some(active) => {
                             let chosen_cand = self.candidates.get(&chosen_id).unwrap();
-                            if chosen_cand.priority_tier().is_superior_to(active.priority_tier()) {
+                            if chosen_cand
+                                .priority_tier()
+                                .is_superior_to(active.priority_tier())
+                            {
                                 true
                             } else if chosen_cand.priority_tier() == active.priority_tier() {
-                                chosen_cand.filtered_rsrp_dbm > active.filtered_rsrp_dbm + self.config.reselection_hysteresis_db
+                                chosen_cand.filtered_rsrp_dbm
+                                    > active.filtered_rsrp_dbm
+                                        + self.config.reselection_hysteresis_db
                             } else {
                                 false
                             }
@@ -1258,11 +1314,8 @@ impl NrSidelinkSyncEngine {
             priority,
         )?;
 
-        let burst = SssbTransmissionBurst::new(
-            self.config.local_sl_id,
-            mib,
-            self.config.tx_power_dbm,
-        )?;
+        let burst =
+            SssbTransmissionBurst::new(self.config.local_sl_id, mib, self.config.tx_power_dbm)?;
 
         self.stats.sssb_frames_transmitted += 1;
         Ok(burst)
@@ -1289,9 +1342,7 @@ impl NrSidelinkSyncEngine {
 
         let mib_raw = active
             .map(|a| a.mib.encode_bytes())
-            .unwrap_or_else(|| {
-                MasterInformationBlockSidelink::default().encode_bytes()
-            });
+            .unwrap_or_else(|| MasterInformationBlockSidelink::default().encode_bytes());
 
         NrSidelinkSssbWirePdu {
             in_coverage,

@@ -52,7 +52,10 @@ fn test_s_pss_sequence_properties_and_correlation() {
 
         let (detected_n2, peak) = correlate_s_pss(&float_symbols);
         assert_eq!(detected_n2, n_id_2);
-        assert!((peak - 1.0).abs() < 1e-6, "Auto-correlation peak must be 1.0");
+        assert!(
+            (peak - 1.0).abs() < 1e-6,
+            "Auto-correlation peak must be 1.0"
+        );
     }
 }
 
@@ -76,7 +79,10 @@ fn test_s_sss_sequence_properties_and_correlation() {
         let (detected_full_id, peak) = correlate_s_sss(&float_symbols, n_id_2);
         let expected_full_id = 2 * n_id_1 + (n_id_2 as u16);
         assert_eq!(detected_full_id, expected_full_id);
-        assert!((peak - 1.0).abs() < 1e-6, "Auto-correlation peak must be 1.0");
+        assert!(
+            (peak - 1.0).abs() < 1e-6,
+            "Auto-correlation peak must be 1.0"
+        );
     }
 }
 
@@ -99,7 +105,10 @@ fn test_mib_sl_bitfield_packing_and_unpacking() {
 
     assert_eq!(decoded.sl_tdd_config, original.sl_tdd_config);
     assert_eq!(decoded.direct_frame_number, original.direct_frame_number);
-    assert_eq!(decoded.direct_subframe_number, original.direct_subframe_number);
+    assert_eq!(
+        decoded.direct_subframe_number,
+        original.direct_subframe_number
+    );
     assert_eq!(decoded.in_coverage, original.in_coverage);
     assert_eq!(decoded.sl_ssb_priority, original.sl_ssb_priority);
 }
@@ -135,8 +144,8 @@ fn test_psbch_burst_roundtrip_and_scrambling() {
     let sl_id = 120;
     let mib = MasterInformationBlockSidelink::new(0x0555, 123, 4, true, 1).unwrap();
 
-    let burst = SssbTransmissionBurst::new(sl_id, mib, 23.0)
-        .expect("S-SSB burst creation should succeed");
+    let burst =
+        SssbTransmissionBurst::new(sl_id, mib, 23.0).expect("S-SSB burst creation should succeed");
 
     assert_eq!(burst.sl_id, sl_id);
     assert_eq!(burst.psbch_coded_bytes.len(), 10);
@@ -146,13 +155,17 @@ fn test_psbch_burst_roundtrip_and_scrambling() {
         .expect("PSBCH decoding with correct sl_id must succeed");
     assert_eq!(decoded_mib.sl_tdd_config, mib.sl_tdd_config);
     assert_eq!(decoded_mib.direct_frame_number, mib.direct_frame_number);
-    assert_eq!(decoded_mib.direct_subframe_number, mib.direct_subframe_number);
+    assert_eq!(
+        decoded_mib.direct_subframe_number,
+        mib.direct_subframe_number
+    );
     assert_eq!(decoded_mib.in_coverage, mib.in_coverage);
     assert_eq!(decoded_mib.sl_ssb_priority, mib.sl_ssb_priority);
 
     // Decoding with mismatched sl_id should fail CRC check due to descrambling corruption
     let wrong_sl_id = 121;
-    let err = SssbTransmissionBurst::decode_psbch(&burst.psbch_coded_bytes, wrong_sl_id).unwrap_err();
+    let err =
+        SssbTransmissionBurst::decode_psbch(&burst.psbch_coded_bytes, wrong_sl_id).unwrap_err();
     match err {
         SlSssbError::Crc24cMismatch { .. } => {}
         other => panic!("Expected CRC mismatch, got: {other:?}"),
@@ -165,15 +178,29 @@ fn test_sync_priority_tier_hierarchy() {
     assert!(SyncPriorityTier::P1_Gnss.is_superior_to(SyncPriorityTier::P2_GNodeB));
     assert!(SyncPriorityTier::P2_GNodeB.is_superior_to(SyncPriorityTier::P3_SyncRefGnss));
     assert!(SyncPriorityTier::P3_SyncRefGnss.is_superior_to(SyncPriorityTier::P4_SyncRefGnb));
-    assert!(SyncPriorityTier::P4_SyncRefGnb.is_superior_to(SyncPriorityTier::P5_MultiHopSyncRefGnss));
-    assert!(SyncPriorityTier::P5_MultiHopSyncRefGnss.is_superior_to(SyncPriorityTier::P6_MultiHopSyncRefGnb));
-    assert!(SyncPriorityTier::P6_MultiHopSyncRefGnb.is_superior_to(SyncPriorityTier::P7_GnssHistory));
+    assert!(
+        SyncPriorityTier::P4_SyncRefGnb.is_superior_to(SyncPriorityTier::P5_MultiHopSyncRefGnss)
+    );
+    assert!(
+        SyncPriorityTier::P5_MultiHopSyncRefGnss
+            .is_superior_to(SyncPriorityTier::P6_MultiHopSyncRefGnb)
+    );
+    assert!(
+        SyncPriorityTier::P6_MultiHopSyncRefGnb.is_superior_to(SyncPriorityTier::P7_GnssHistory)
+    );
     assert!(SyncPriorityTier::P7_GnssHistory.is_superior_to(SyncPriorityTier::P8_Autonomous));
 
     // Verify source type mapping
-    assert_eq!(SyncSourceType::Gnss.priority_tier(), SyncPriorityTier::P1_Gnss);
     assert_eq!(
-        SyncSourceType::GNodeB { pci: 1, in_coverage: true }.priority_tier(),
+        SyncSourceType::Gnss.priority_tier(),
+        SyncPriorityTier::P1_Gnss
+    );
+    assert_eq!(
+        SyncSourceType::GNodeB {
+            pci: 1,
+            in_coverage: true
+        }
+        .priority_tier(),
         SyncPriorityTier::P2_GNodeB
     );
     assert_eq!(
@@ -193,10 +220,16 @@ fn test_sync_priority_tier_hierarchy() {
         SyncPriorityTier::P6_MultiHopSyncRefGnb
     );
     assert_eq!(
-        SyncSourceType::GnssHistory { elapsed_since_loss_ms: 100 }.priority_tier(),
+        SyncSourceType::GnssHistory {
+            elapsed_since_loss_ms: 100
+        }
+        .priority_tier(),
         SyncPriorityTier::P7_GnssHistory
     );
-    assert_eq!(SyncSourceType::Autonomous.priority_tier(), SyncPriorityTier::P8_Autonomous);
+    assert_eq!(
+        SyncSourceType::Autonomous.priority_tier(),
+        SyncPriorityTier::P8_Autonomous
+    );
 }
 
 #[test]
@@ -256,7 +289,10 @@ fn test_sync_engine_reselection_hysteresis() {
         .process_rx_sssb_burst(
             100,
             &burst_a.psbch_coded_bytes,
-            SyncSourceType::SyncRefGnss { sl_id: 100, hops: 1 },
+            SyncSourceType::SyncRefGnss {
+                sl_id: 100,
+                hops: 1,
+            },
             -70.0,
             10.0,
         )
@@ -271,7 +307,10 @@ fn test_sync_engine_reselection_hysteresis() {
         .process_rx_sssb_burst(
             200,
             &burst_b.psbch_coded_bytes,
-            SyncSourceType::SyncRefGnss { sl_id: 200, hops: 1 },
+            SyncSourceType::SyncRefGnss {
+                sl_id: 200,
+                hops: 1,
+            },
             -68.0,
             15.0,
         )
@@ -287,7 +326,10 @@ fn test_sync_engine_reselection_hysteresis() {
             .process_rx_sssb_burst(
                 200,
                 &burst_b.psbch_coded_bytes,
-                SyncSourceType::SyncRefGnss { sl_id: 200, hops: 1 },
+                SyncSourceType::SyncRefGnss {
+                    sl_id: 200,
+                    hops: 1,
+                },
                 -64.0,
                 15.0,
             )
@@ -401,8 +443,8 @@ fn test_wire_pdu_serialization_roundtrip_and_crc() {
     let serialized = pdu.serialize();
     assert_eq!(serialized.len(), SL_SSSB_WIRE_PDU_SIZE);
 
-    let deserialized = NrSidelinkSssbWirePdu::deserialize(&serialized)
-        .expect("Deserialization should succeed");
+    let deserialized =
+        NrSidelinkSssbWirePdu::deserialize(&serialized).expect("Deserialization should succeed");
 
     assert_eq!(deserialized.in_coverage, pdu.in_coverage);
     assert_eq!(deserialized.is_syncref, pdu.is_syncref);
@@ -442,13 +484,28 @@ fn test_error_display_and_coverage() {
         SlSssbError::InvalidNumerology(4),
         SlSssbError::InvalidTddConfig(0x1FFF),
         SlSssbError::InvalidCorrelationThreshold("test".to_string()),
-        SlSssbError::Crc24cMismatch { expected: 1, actual: 2 },
-        SlSssbError::BufferTooSmall { expected: 48, actual: 30 },
-        SlSssbError::WireMagicMismatch { expected: [1, 2, 3, 4], actual: [0, 0, 0, 0] },
-        SlSssbError::WireCrcMismatch { expected: 10, actual: 20 },
+        SlSssbError::Crc24cMismatch {
+            expected: 1,
+            actual: 2,
+        },
+        SlSssbError::BufferTooSmall {
+            expected: 48,
+            actual: 30,
+        },
+        SlSssbError::WireMagicMismatch {
+            expected: [1, 2, 3, 4],
+            actual: [0, 0, 0, 0],
+        },
+        SlSssbError::WireCrcMismatch {
+            expected: 10,
+            actual: 20,
+        },
         SlSssbError::NoActiveSyncSource,
         SlSssbError::CandidateNotFound("cand1".to_string()),
-        SlSssbError::SyncSourceExpired { source_desc: "src".to_string(), elapsed_ms: 500 },
+        SlSssbError::SyncSourceExpired {
+            source_desc: "src".to_string(),
+            elapsed_ms: 500,
+        },
         SlSssbError::ClockDriftOutOfRange { drift_ppm: 50.0 },
         SlSssbError::InvalidConfiguration("config error".to_string()),
     ];
